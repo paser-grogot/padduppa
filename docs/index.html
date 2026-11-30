@@ -21,8 +21,9 @@
   #msg .box { max-width: 420px; }
   #msg h2 { color: #0C6A33; margin: 0 0 8px; }
   #msg code { background: #eef5f0; padding: 2px 6px; border-radius: 6px; }
-  #slow { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); text-align: center; display: none; z-index: 4; }
-  #slow a { background: #0C6A33; color: #fff; padding: 10px 16px; border-radius: 999px; text-decoration: none; font-size: 14px; box-shadow: 0 4px 14px #0003; }
+  #slow { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: none; align-items: center; justify-content: center; gap: 10px; background: #0A3A1E; color: #fff; padding: 10px 14px; border-radius: 14px; font-size: 14px; z-index: 4; box-shadow: 0 6px 22px #0004; }
+  #slow a { background: #CF9A12; color: #fff; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 700; }
+  #slow button { border: 0; background: transparent; color: #fff; font-size: 20px; padding: 0 4px; }
   #bar { display: none; align-items: center; gap: 10px; background: #0A3A1E; color: #fff; padding: 8px 12px; font-size: 14px; }
   #bar span { flex: 1; }
   #bar button { border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; background: #CF9A12; color: #fff; }
@@ -35,28 +36,47 @@
 <body>
 <div id="bar"><span>Pasang PADDUPPA di layar utama HP Anda</span><button id="bInstall" type="button">Pasang</button><button id="bClose" class="x" type="button" aria-label="Tutup">&times;</button></div>
 <iframe id="app" title="PADDUPPA" allow="clipboard-write; web-share" referrerpolicy="no-referrer-when-downgrade"></iframe>
-<div id="slow"><a id="direct" href="#" target="_top">Tidak tampil? Buka langsung</a></div>
+<div id="slow"><span>Aplikasi belum tampil?</span><a id="direct" href="#" target="_top">Buka langsung</a><button id="slowX" type="button" aria-label="Tutup">&times;</button></div>
 <div id="msg"><div class="box">
   <h2>PADDUPPA belum disambungkan</h2>
   <p>Buka file <code>docs/config.js</code> di GitHub, lalu ganti tulisan <code>PASTE_URL_WEB_APP...</code> dengan URL Web app dari Apps Script.</p>
 </div></div>
 <div id="ios"><b>Pasang di iPhone:</b><br>1. Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas) di Safari.<br>2. Pilih <b>Tambah ke Layar Utama</b>.<br>3. Ketuk <b>Tambah</b>.<button id="iosOk" type="button">Mengerti</button></div>
-<script src="config.js"></script>
 <script>
 (function () {
-  var url = String(window.PADDUPPA_URL || "").trim();
   var frame = document.getElementById("app");
   var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  var ready = false, url = "";
 
-  if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url)) {
-    document.getElementById("msg").style.display = "flex";
-    frame.style.display = "none";
-  } else {
-    var slow = setTimeout(function () { document.getElementById("slow").style.display = "block"; }, 15000);
-    frame.addEventListener("load", function () { clearTimeout(slow); document.getElementById("slow").style.display = "none"; });
+  function showMsg() { document.getElementById("msg").style.display = "flex"; frame.style.display = "none"; }
+
+  // Pesan "siap" dari aplikasi (dikirim oleh Index.html versi terbaru)
+  window.addEventListener("message", function (e) {
+    var ok = false;
+    try { ok = /(^|\.)(googleusercontent|google)\.com$/.test(new URL(e.origin).hostname); } catch (x) {}
+    if (ok && e.data && e.data.padduppa === "ready") {
+      ready = true;
+      document.getElementById("slow").style.display = "none";
+    }
+  });
+
+  function start() {
+    url = String(window.PADDUPPA_URL || "").trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url)) { showMsg(); return; }
     document.getElementById("direct").href = url;
+    // Mode darurat: tambahkan ?langsung di alamat untuk membuka aplikasi tanpa bingkai
+    if (/[?&]langsung/.test(location.search)) { location.replace(url); return; }
     frame.src = url;
+    setTimeout(function () { if (!ready) document.getElementById("slow").style.display = "flex"; }, 9000);
   }
+
+  // config.js selalu diambil terbaru (tanpa cache)
+  var s = document.createElement("script");
+  s.src = "config.js?t=" + Date.now();
+  s.onload = start; s.onerror = start;
+  document.head.appendChild(s);
+
+  document.getElementById("slowX").onclick = function () { document.getElementById("slow").style.display = "none"; };
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 

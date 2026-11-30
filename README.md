@@ -54,6 +54,8 @@ Ikon PADDUPPA akan muncul di layar utama dan terbuka layar penuh. Aplikasi tetap
 - **Halaman HP** (`docs/`): ubah file di GitHub, GitHub Pages memperbarui sendiri.
 
 ## Jika ada masalah
+- *Muncul kotak hijau "Aplikasi belum tampil?"*: tekan **Buka langsung**, aplikasi terbuka di halaman sendiri. Kotak ini hilang otomatis bila `Index.html` terbaru sudah dipasang di Apps Script (lihat bagian "Memperbarui aplikasi"). Cara lain: tambahkan `?langsung` di ujung alamat, misalnya `https://NAMA-AKUN.github.io/padduppa/?langsung`.
+- *Perubahan `config.js` tidak terlihat*: tunggu 1 sampai 2 menit setelah Commit, lalu muat ulang dengan menutup tab dan membukanya lagi.
 - *Halaman putih atau tulisan "belum disambungkan"*: `docs/config.js` belum diisi URL yang benar (harus berawalan `https://script.google.com/` dan berakhiran `/exec`).
 - *Aplikasi tidak tampil di dalam halaman HP*: pastikan deployment Web app memakai *Who has access: Anyone*. Tombol **Tidak tampil? Buka langsung** akan muncul sebagai cadangan.
 - *Setelah mengubah kode, tampilan tidak berubah*: buat **New version** pada deployment, lalu muat ulang.

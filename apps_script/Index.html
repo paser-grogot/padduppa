@@ -2302,5 +2302,9 @@ function doPassword(f) {
   });
 }
 </script>
+<script>
+// Memberi tahu halaman pembungkus PWA (GitHub Pages) bahwa aplikasi sudah tampil.
+try { if (window.top && window.top !== window) window.top.postMessage({ padduppa: "ready" }, "*"); } catch (e) {}
+</script>
 </body>
 </html>
