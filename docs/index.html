@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>PADDUPPA - Semua Kebutuhan, Satu Aplikasi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0C6A33">
+<meta name="description" content="PADDUPPA, marketplace lokal Kabupaten Soppeng. Bangga Belanja di Soppeng.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PADDUPPA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html, body { margin: 0; height: 100%; background: #0C6A33; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; display: flex; flex-direction: column; }
+  #app { flex: 1; width: 100%; border: 0; background: #fff; display: block; min-height: 0; }
+  #msg { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #fff; color: #173326; z-index: 5; }
+  #msg .box { max-width: 420px; }
+  #msg h2 { color: #0C6A33; margin: 0 0 8px; }
+  #msg code { background: #eef5f0; padding: 2px 6px; border-radius: 6px; }
+  #slow { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); text-align: center; display: none; z-index: 4; }
+  #slow a { background: #0C6A33; color: #fff; padding: 10px 16px; border-radius: 999px; text-decoration: none; font-size: 14px; box-shadow: 0 4px 14px #0003; }
+  #bar { display: none; align-items: center; gap: 10px; background: #0A3A1E; color: #fff; padding: 8px 12px; font-size: 14px; }
+  #bar span { flex: 1; }
+  #bar button { border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; background: #CF9A12; color: #fff; }
+  #bar button.x { background: transparent; color: #fff; font-size: 18px; padding: 4px 8px; }
+  #ios { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); background: #fff; color: #173326; border-radius: 16px; padding: 16px; box-shadow: 0 10px 40px #0005; display: none; z-index: 6; font-size: 15px; line-height: 1.5; }
+  #ios b { color: #0C6A33; }
+  #ios button { margin-top: 10px; border: 0; background: #0C6A33; color: #fff; padding: 10px 16px; border-radius: 10px; width: 100%; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="bar"><span>Pasang PADDUPPA di layar utama HP Anda</span><button id="bInstall" type="button">Pasang</button><button id="bClose" class="x" type="button" aria-label="Tutup">&times;</button></div>
+<iframe id="app" title="PADDUPPA" allow="clipboard-write; web-share" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div id="slow"><a id="direct" href="#" target="_top">Tidak tampil? Buka langsung</a></div>
+<div id="msg"><div class="box">
+  <h2>PADDUPPA belum disambungkan</h2>
+  <p>Buka file <code>docs/config.js</code> di GitHub, lalu ganti tulisan <code>PASTE_URL_WEB_APP...</code> dengan URL Web app dari Apps Script.</p>
+</div></div>
+<div id="ios"><b>Pasang di iPhone:</b><br>1. Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas) di Safari.<br>2. Pilih <b>Tambah ke Layar Utama</b>.<br>3. Ketuk <b>Tambah</b>.<button id="iosOk" type="button">Mengerti</button></div>
+<script src="config.js"></script>
+<script>
+(function () {
+  var url = String(window.PADDUPPA_URL || "").trim();
+  var frame = document.getElementById("app");
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+  if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url)) {
+    document.getElementById("msg").style.display = "flex";
+    frame.style.display = "none";
+  } else {
+    var slow = setTimeout(function () { document.getElementById("slow").style.display = "block"; }, 15000);
+    frame.addEventListener("load", function () { clearTimeout(slow); document.getElementById("slow").style.display = "none"; });
+    document.getElementById("direct").href = url;
+    frame.src = url;
+  }
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+
+  // Ajakan pasang (hanya bila belum terpasang dan belum ditutup dalam 7 hari)
+  function dismissed() { try { return Date.now() - Number(localStorage.getItem("pd_bar_x") || 0) < 7 * 864e5; } catch (e) { return false; } }
+  var bar = document.getElementById("bar"), deferred = null;
+  function showBar() { if (!standalone && !dismissed()) bar.style.display = "flex"; }
+  var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; showBar(); });
+  window.addEventListener("appinstalled", function () { bar.style.display = "none"; });
+  if (isIos) showBar();
+
+  document.getElementById("bInstall").onclick = function () {
+    if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; bar.style.display = "none"; }); }
+    else if (isIos) document.getElementById("ios").style.display = "block";
+  };
+  document.getElementById("iosOk").onclick = function () { document.getElementById("ios").style.display = "none"; };
+  document.getElementById("bClose").onclick = function () {
+    bar.style.display = "none";
+    try { localStorage.setItem("pd_bar_x", String(Date.now())); } catch (e) {}
+  };
+})();
+</script>
+</body>
+</html>
